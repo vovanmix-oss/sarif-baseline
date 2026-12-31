@@ -1,0 +1,54 @@
+name: 'SARIF Baseline & Private-Repo PR Differential Gate'
+description: 'Block newly introduced SARIF 2.1.0 findings with git-diff line-shift tolerance, expiring baseline waivers, and sticky PR comments without paid GHAS.'
+author: 'vovanmix-oss'
+branding:
+  icon: 'check-circle'
+  color: 'green'
+inputs:
+  head-sarif:
+    description: 'Path to head SARIF 2.1.0 file'
+    required: true
+  base-sarif:
+    description: 'Optional path to base-branch SARIF 2.1.0 file'
+    required: false
+    default: ''
+  baseline-file:
+    description: 'Optional path to committed .sarif-baseline.json ledger'
+    required: false
+    default: ''
+  patch-file:
+    description: 'Optional git unified diff file for line-shift-invariant matching'
+    required: false
+    default: ''
+  fail-on:
+    description: 'Fail threshold for NEW findings: error, warning, note, or none'
+    required: false
+    default: 'error'
+  pr-comment:
+    description: 'Upsert sticky PR summary comment via GITHUB_TOKEN'
+    required: false
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - name: Run sarif-baseline differential gate
+      shell: bash
+      env:
+        SB_HEAD: ${{ inputs.head-sarif }}
+        SB_BASE: ${{ inputs.base-sarif }}
+        SB_LEDGER: ${{ inputs.baseline-file }}
+        SB_PATCH: ${{ inputs.patch-file }}
+        SB_FAIL: ${{ inputs.fail-on }}
+        SB_COMMENT: ${{ inputs.pr-comment }}
+      run: |
+        set -euo pipefail
+        if [ ! -f "${{ github.action_path }}/dist/cli.js" ]; then
+          npm --prefix "${{ github.action_path }}" install --no-audit --no-fund --silent
+          npm --prefix "${{ github.action_path }}" run build --silent
+        fi
+        ARGS=("check" "$SB_HEAD" "--fail-on" "$SB_FAIL" "--annotations")
+        [ -n "$SB_BASE" ] && ARGS+=("--base" "$SB_BASE")
+        [ -n "$SB_LEDGER" ] && ARGS+=("--baseline" "$SB_LEDGER")
+        [ -n "$SB_PATCH" ] && ARGS+=("--patch" "$SB_PATCH")
+        [ "$SB_COMMENT" = "true" ] && ARGS+=("--pr-comment")
+        node "${{ github.action_path }}/dist/cli.js" "${ARGS[@]}"

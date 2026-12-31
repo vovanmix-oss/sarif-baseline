@@ -1,0 +1,60 @@
+{
+  "name": "sarif-baseline",
+  "version": "0.1.0",
+  "description": "Zero-external-dependency OASIS SARIF 2.1.0 baseline ledger, git-diff line-shift-tolerant PR differential CI gate, and sticky GitHub PR comment publisher for private repos without GitHub Advanced Security.",
+  "license": "MIT",
+  "author": "vovanmix",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "sarif-baseline": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vovanmix-oss/sarif-baseline.git"
+  },
+  "homepage": "https://github.com/vovanmix-oss/sarif-baseline#readme",
+  "bugs": {
+    "url": "https://github.com/vovanmix-oss/sarif-baseline/issues"
+  },
+  "keywords": [
+    "sarif",
+    "code-scanning",
+    "baseline",
+    "github-actions",
+    "sast",
+    "pull-request",
+    "static-analysis",
+    "security-gate"
+  ],
+  "dependencies": {
+    "ci-report-kit": "^0.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2"
+  }
+}
