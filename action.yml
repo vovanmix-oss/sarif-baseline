@@ -1,5 +1,5 @@
 name: 'SARIF Baseline & Private-Repo PR Differential Gate'
-description: 'Block newly introduced SARIF 2.1.0 findings with git-diff line-shift tolerance, expiring baseline waivers, and sticky PR comments without paid GHAS.'
+description: 'Diff SARIF 2.1.0 against a baseline, fail only on new findings, and post PR comments without GHAS.'
 author: 'vovanmix-oss'
 branding:
   icon: 'check-circle'
