@@ -42,13 +42,9 @@ runs:
         SB_COMMENT: ${{ inputs.pr-comment }}
       run: |
         set -euo pipefail
-        if [ ! -f "${{ github.action_path }}/dist/cli.js" ]; then
-          npm --prefix "${{ github.action_path }}" install --no-audit --no-fund --silent
-          npm --prefix "${{ github.action_path }}" run build --silent
-        fi
         ARGS=("check" "$SB_HEAD" "--fail-on" "$SB_FAIL" "--annotations")
         [ -n "$SB_BASE" ] && ARGS+=("--base" "$SB_BASE")
         [ -n "$SB_LEDGER" ] && ARGS+=("--baseline" "$SB_LEDGER")
         [ -n "$SB_PATCH" ] && ARGS+=("--patch" "$SB_PATCH")
         [ "$SB_COMMENT" = "true" ] && ARGS+=("--pr-comment")
-        node "${{ github.action_path }}/dist/cli.js" "${ARGS[@]}"
+        node "${{ github.action_path }}/action/cli.mjs" "${ARGS[@]}"

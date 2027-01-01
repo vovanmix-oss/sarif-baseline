@@ -57,7 +57,11 @@ export function parseGitDiffLineMap(patchText: string): Map<string, { newLine: n
 
   for (const raw of patchText.split(/\r?\n/)) {
     if (raw.startsWith('+++ ')) {
-      const target = raw.slice(4).trim().replace(/^b\//, '');
+      let target = raw.slice(4).trim();
+      if (target.startsWith('"') && target.endsWith('"')) {
+        target = target.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+      }
+      target = target.replace(/^b\//, '');
       curFile = target === '/dev/null' ? null : normalizeArtifactUri(target);
       if (curFile && !byFile.has(curFile)) byFile.set(curFile, new Map());
       inHunk = false;
@@ -245,6 +249,17 @@ export function compareSarifAgainstBaseline(
     suppressedFindings: [],
   };
 
+  const poolByRuleUri = new Map<string, typeof pool>();
+  for (const p of pool) {
+    const bucketKey = `${p.ruleId}\0${p.uri}`;
+    let bucket = poolByRuleUri.get(bucketKey);
+    if (!bucket) {
+      bucket = [];
+      poolByRuleUri.set(bucketKey, bucket);
+    }
+    bucket.push(p);
+  }
+
   for (const run of headLog.runs) {
     for (const res of run.results ?? []) {
       const info = extractResultInfo(run, res);
@@ -254,21 +269,17 @@ export function compareSarifAgainstBaseline(
       }
 
       const remappedLine = remapHeadToBaseLine(info.uri, info.startLine, diffMap);
+      const bucket = poolByRuleUri.get(`${info.ruleId}\0${info.uri}`) ?? [];
 
-      // Priority 1: exact (ruleId, uri, remappedLine) match; Priority 2: (ruleId, uri, fingerprint) match
-      let hit = pool.find(
+      let hit = bucket.find(
         (p) =>
           !p.matched &&
-          p.ruleId === info.ruleId &&
-          p.uri === info.uri &&
           p.startLine > 0 &&
           p.startLine === remappedLine &&
           (!p.message || p.message === info.message),
       );
       if (!hit) {
-        hit = pool.find(
-          (p) => !p.matched && p.ruleId === info.ruleId && p.uri === info.uri && p.fingerprint === info.fingerprint,
-        );
+        hit = bucket.find((p) => !p.matched && p.fingerprint === info.fingerprint);
       }
 
       if (hit) {
@@ -348,14 +359,19 @@ export async function upsertStickyPrComment(options: {
     'User-Agent': 'sarif-baseline/0.1.0',
   };
 
-  const listRes = await fetchFn(
-    `${api}/repos/${options.repository}/issues/${options.issueNumber}/comments?per_page=100`,
-    { headers },
-  );
-  if (!listRes.ok) {
-    throw new Error(`Failed listing PR comments: HTTP ${listRes.status}`);
+  const comments: { id: number; body?: string }[] = [];
+  let nextUrl: string | null = `${api}/repos/${options.repository}/issues/${options.issueNumber}/comments?per_page=100`;
+  while (nextUrl) {
+    const listRes = await fetchFn(nextUrl, { headers });
+    if (!listRes.ok) {
+      throw new Error(`GitHub list PR comments failed: HTTP ${listRes.status}`);
+    }
+    const page = (await listRes.json()) as { id: number; body?: string }[];
+    comments.push(...page);
+    const linkHdr = listRes.headers.get('link') ?? '';
+    const nextMatch = /<([^>]+)>;\s*rel="next"/.exec(linkHdr);
+    nextUrl = nextMatch ? nextMatch[1]! : null;
   }
-  const comments = (await listRes.json()) as { id: number; body?: string }[];
   const existing = comments.find((c) => c.body?.includes(STICKY_COMMENT_MARKER));
 
   if (existing) {
