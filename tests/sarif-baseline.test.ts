@@ -126,3 +126,33 @@ test('line-shift-invariant git patch diffing, expiring baseline waivers, and sti
   assert.deepEqual(c2, { action: 'updated', commentId: 777 });
   assert.equal(storedComments.length, 1);
 });
+
+import { mkdtemp, rm, writeFile as writeFileFs } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runCli } from '../src/cli.js';
+
+test('runCli supports --json output, rejects unknown flags with exit code 2, and returns 1 on new error findings', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sarif-cli-'));
+  try {
+    const sarifPath = join(dir, 'head.sarif');
+    const outJson = join(dir, 'report.json');
+    await writeFileFs(
+      sarifPath,
+      JSON.stringify({
+        version: '2.1.0',
+        runs: [{
+          tool: { driver: { name: 'test-scanner', rules: [] } },
+          results: [{ ruleId: 'SEC01', level: 'error', message: { text: 'Hardcoded secret' }, locations: [{ physicalLocation: { artifactLocation: { uri: 'src/a.ts' }, region: { startLine: 10 } } }] }],
+        }],
+      }),
+      'utf8',
+    );
+
+    assert.equal(await runCli(['check', sarifPath, '--bogus-flag']), 2);
+    const code = await runCli(['check', sarifPath, '--json', '-o', outJson]);
+    assert.equal(code, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,6 +1,6 @@
 {
   "name": "sarif-baseline",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-external-dependency OASIS SARIF 2.1.0 baseline ledger, git-diff line-shift-tolerant PR differential CI gate, and sticky GitHub PR comment publisher for private repos without GitHub Advanced Security.",
   "license": "MIT",
   "author": "vovanmix",
@@ -23,7 +23,8 @@
     "action.yml",
     "README.md",
     "LICENSE",
-    "action"
+    "action",
+    "llms.txt"
   ],
   "engines": {
     "node": ">=18.18.0"

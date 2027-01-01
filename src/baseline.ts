@@ -79,7 +79,7 @@ export function parseGitDiffLineMap(patchText: string): Map<string, { newLine: n
       byFile.get(curFile)!.set(newLn - 1, oldLn - 1);
       continue;
     }
-    if (!inHunk || !curFile) continue;
+    if (!inHunk || !curFile || raw.startsWith('\\')) continue;
     const fmap = byFile.get(curFile)!;
     if (raw.startsWith(' ')) {
       fmap.set(newLn, oldLn);

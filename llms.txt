@@ -1,0 +1,18 @@
+# sarif-baseline
+
+Differential SARIF 2.1.0 baseline & git-diff line-remapping CI gate with expiring waivers (`expiresAt`) and sticky GitHub PR comments.
+
+## Install
+`npm install -D sarif-baseline`
+
+## CLI
+- `sarif-baseline write <sarif-file> [-o .sarif-baseline.json] [--expires YYYY-MM-DD] [--justification <text>]`
+- `sarif-baseline check <head.sarif> [--baseline <.sarif-baseline.json>] [--base <base.sarif>] [--patch <pr.diff>] [--fail-on error|warning|note|none] [--format markdown|json] [--json] [-o <out>] [--annotations] [--pr-comment]`
+- Exit codes: `0` = no new/expired findings above threshold, `1` = regression or expired waiver found, `2` = usage/input error.
+
+## Key Exports (`import { ... } from 'sarif-baseline'`)
+- `createBaselineFromSarif(log, { expiresAt?, justification? })`
+- `compareSarifAgainstBaseline(headLog, { baseLog?, baselineDoc?, unifiedDiff?, todayIso? })`
+- `parseGitDiffLineMap(patchText)`
+- `formatDifferentialMarkdown(report)`
+- `upsertStickyPrComment({ repository, issueNumber, token, markdownBody })`
