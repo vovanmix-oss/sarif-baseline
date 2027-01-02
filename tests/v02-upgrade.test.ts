@@ -1,7 +1,7 @@
-
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test } from 'vitest';
 import { parseGitDiffLineMap, upsertStickyPrComment } from '../src/index.js';
 
 test('parseGitDiffLineMap unquotes spaces in git diff paths and PR comment pagination follows Link next', async () => {
@@ -22,7 +22,9 @@ test('parseGitDiffLineMap unquotes spaces in git diff paths and PR comment pagin
         return new Response(JSON.stringify({ id: patchedId }), { status: 200 });
       }
       if (u.includes('page=2')) {
-        return new Response(JSON.stringify([{ id: 999, body: '<!-- vovanmix-oss/sarif-baseline -->\nold' }]), { status: 200 });
+        return new Response(JSON.stringify([{ id: 999, body: '<!-- vovanmix-oss/sarif-baseline -->\nold' }]), {
+          status: 200,
+        });
       }
       return new Response(JSON.stringify([{ id: 1, body: 'unrelated' }]), {
         status: 200,
@@ -31,5 +33,5 @@ test('parseGitDiffLineMap unquotes spaces in git diff paths and PR comment pagin
     },
   });
   assert.equal(patchedId, 999);
-  assert.equal(existsSync(new URL('../../action/cli.mjs', import.meta.url)), true);
+  assert.equal(existsSync(resolve('action/cli.mjs')), true);
 });

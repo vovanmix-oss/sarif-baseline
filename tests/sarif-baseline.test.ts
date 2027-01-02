@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { mkdtemp, rm, writeFile as writeFileFs } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { SarifBuilder } from 'ci-report-kit';
+import { test } from 'vitest';
+import { runCli } from '../src/cli.js';
 import {
   STICKY_COMMENT_MARKER,
   compareSarifAgainstBaseline,
@@ -27,11 +31,9 @@ test('line-shift-invariant git patch diffing, expiring baseline waivers, and sti
     lineContentForFingerprint: 'execSync(cmd)',
   });
 
-  // Create baseline with an already-expired waiver on src/legacy.ts
   const ledger = createBaselineFromSarif(bBase.build());
-  ledger.entries[1]!.expiresAt = '2026-10-01'; // expired before 2026-12-31!
+  ledger.entries[1]!.expiresAt = '2026-10-01';
 
-  // Head shifts src/db.ts finding down 5 lines (20 -> 25), keeps src/legacy.ts, and adds one brand-new finding at line 3
   const bHead = new SarifBuilder({ toolName: 'semgrep', toolVersion: '1.0.0' });
   bHead.addRule({ id: 'SEC01', defaultConfiguration: { level: 'error' } });
   bHead.addFinding({
@@ -86,7 +88,6 @@ test('line-shift-invariant git patch diffing, expiring baseline waivers, and sti
   assert.ok(md.includes(STICKY_COMMENT_MARKER));
   assert.ok(md.includes('EXPIRED (2026-10-01)'));
 
-  // Test sticky PR comment upsert (first call POSTs, second call PATCHes existing comment ID 777)
   const storedComments: { id: number; body: string }[] = [];
   const mockFetch: typeof globalThis.fetch = async (url, init) => {
     const u = String(url);
@@ -127,11 +128,6 @@ test('line-shift-invariant git patch diffing, expiring baseline waivers, and sti
   assert.equal(storedComments.length, 1);
 });
 
-import { mkdtemp, rm, writeFile as writeFileFs } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { runCli } from '../src/cli.js';
-
 test('runCli supports --json output, rejects unknown flags with exit code 2, and returns 1 on new error findings', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sarif-cli-'));
   try {
@@ -141,10 +137,19 @@ test('runCli supports --json output, rejects unknown flags with exit code 2, and
       sarifPath,
       JSON.stringify({
         version: '2.1.0',
-        runs: [{
-          tool: { driver: { name: 'test-scanner', rules: [] } },
-          results: [{ ruleId: 'SEC01', level: 'error', message: { text: 'Hardcoded secret' }, locations: [{ physicalLocation: { artifactLocation: { uri: 'src/a.ts' }, region: { startLine: 10 } } }] }],
-        }],
+        runs: [
+          {
+            tool: { driver: { name: 'test-scanner', rules: [] } },
+            results: [
+              {
+                ruleId: 'SEC01',
+                level: 'error',
+                message: { text: 'Hardcoded secret' },
+                locations: [{ physicalLocation: { artifactLocation: { uri: 'src/a.ts' }, region: { startLine: 10 } } }],
+              },
+            ],
+          },
+        ],
       }),
       'utf8',
     );

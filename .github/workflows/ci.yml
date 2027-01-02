@@ -20,6 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      - run: npm install --no-save
+      - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run build
+      - name: Check action/cli.mjs bundle freshness
+        run: git diff --exit-code action/cli.mjs
+      - run: npm run test:coverage
+      - run: npm run verify:wild
